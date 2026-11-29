@@ -1,0 +1,763 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FlagPilot | Release Mission Control</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap"
+    />
+    <style>
+      :root {
+        --bg: #06080c;
+        --pn: #0d1118;
+        --ln: #1c2530;
+        --tx: #e8eef5;
+        --mu: #7d8b9a;
+        --am: #ffb020;
+        --cy: #35e0ff;
+        --rd: #ff4d5e;
+        --gr: #3dffa0;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--tx);
+        font:
+          500 14px "Space Grotesk",
+          system-ui,
+          sans-serif;
+        min-height: 100vh;
+        background-image:
+          linear-gradient(var(--ln) 1px, transparent 1px),
+          linear-gradient(90deg, var(--ln) 1px, transparent 1px);
+        background-size: 48px 48px;
+        background-position: -1px -1px;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        background: radial-gradient(
+          ellipse at 50% 30%,
+          transparent,
+          var(--bg) 75%
+        );
+        pointer-events: none;
+      }
+      .mono {
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+      }
+      header {
+        position: relative;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 24px;
+        border-bottom: 1px solid var(--ln);
+        flex-wrap: wrap;
+      }
+      .logo {
+        font-weight: 700;
+        font-size: 20px;
+        letter-spacing: 0.5px;
+      }
+      .logo i {
+        color: var(--am);
+        font-style: normal;
+      }
+      .tag {
+        font:
+          700 11px "JetBrains Mono",
+          monospace;
+        border: 1px solid var(--ln);
+        padding: 5px 10px;
+        border-radius: 4px;
+        color: var(--mu);
+        letter-spacing: 0.8px;
+      }
+      .tag.am {
+        color: var(--am);
+        border-color: var(--am);
+      }
+      .tag.gr {
+        color: var(--gr);
+        border-color: var(--gr);
+      }
+      .tag.rd {
+        color: var(--rd);
+        border-color: var(--rd);
+      }
+      main {
+        position: relative;
+        display: grid;
+        grid-template-columns: 330px 1fr 340px;
+        gap: 16px;
+        padding: 16px 24px;
+      }
+      @media (max-width: 1060px) {
+        main {
+          grid-template-columns: 1fr;
+        }
+      }
+      .pn {
+        background: rgba(13, 17, 24, 0.88);
+        border: 1px solid var(--ln);
+        border-radius: 10px;
+        padding: 16px;
+      }
+      .pn h2 {
+        margin: 0 0 12px;
+        font:
+          700 11px "JetBrains Mono",
+          monospace;
+        color: var(--mu);
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+      }
+      textarea {
+        width: 100%;
+        background: #080b10;
+        color: var(--tx);
+        border: 1px solid var(--ln);
+        border-radius: 8px;
+        padding: 10px;
+        font:
+          500 14px "Space Grotesk",
+          sans-serif;
+        resize: none;
+        height: 74px;
+      }
+      textarea:focus-visible,
+      button:focus-visible {
+        outline: 2px solid var(--cy);
+        outline-offset: 2px;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .chip {
+        background: transparent;
+        border: 1px solid var(--ln);
+        color: var(--mu);
+        border-radius: 99px;
+        padding: 5px 10px;
+        font:
+          500 12px "Space Grotesk",
+          sans-serif;
+        cursor: pointer;
+      }
+      .chip:hover {
+        color: var(--cy);
+        border-color: var(--cy);
+      }
+      .btn {
+        width: 100%;
+        border: 0;
+        border-radius: 8px;
+        padding: 12px;
+        font:
+          700 14px "Space Grotesk",
+          sans-serif;
+        cursor: pointer;
+        background: var(--cy);
+        color: #001015;
+      }
+      .btn.ghost {
+        background: transparent;
+        border: 1px solid var(--ln);
+        color: var(--tx);
+        margin-top: 8px;
+      }
+      .plan {
+        margin-top: 14px;
+        border: 1px dashed var(--ln);
+        border-radius: 8px;
+        padding: 12px;
+        min-height: 150px;
+      }
+      .plan.risk {
+        border: 1px solid var(--rd);
+        background: rgba(255, 77, 94, 0.07);
+        animation: pulse 1.2s infinite;
+      }
+      @keyframes pulse {
+        50% {
+          box-shadow: 0 0 28px rgba(255, 77, 94, 0.35);
+        }
+      }
+      .plan h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .plan p {
+        margin: 4px 0;
+        color: var(--mu);
+        line-height: 1.4;
+      }
+      .kv {
+        font:
+          500 12px "JetBrains Mono",
+          monospace;
+        color: var(--cy);
+        margin: 6px 0;
+      }
+      .hold {
+        position: relative;
+        overflow: hidden;
+        width: 100%;
+        margin-top: 10px;
+        border: 1.5px solid var(--am);
+        border-radius: 8px;
+        padding: 14px;
+        background: transparent;
+        color: var(--am);
+        font:
+          700 13px "JetBrains Mono",
+          monospace;
+        letter-spacing: 1px;
+        cursor: pointer;
+        touch-action: none;
+        user-select: none;
+      }
+      .hold.rd {
+        border-color: var(--rd);
+        color: var(--rd);
+      }
+      .hold .fill {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        background: rgba(255, 176, 32, 0.35);
+      }
+      .hold.rd .fill {
+        background: rgba(255, 77, 94, 0.35);
+      }
+      .hold b {
+        position: relative;
+      }
+      .scene {
+        perspective: 1100px;
+        height: 420px;
+        display: grid;
+        place-items: center;
+        cursor: grab;
+      }
+      .tower {
+        position: relative;
+        width: 190px;
+        height: 190px;
+        transform-style: preserve-3d;
+        transform: rotateX(64deg) rotateZ(var(--rz, -35deg));
+        transition: transform 0.15s;
+      }
+      .plate {
+        position: absolute;
+        inset: 0;
+        border: 1.5px solid rgba(53, 224, 255, 0.35);
+        background: rgba(53, 224, 255, 0.05);
+        border-radius: 12px;
+        transform: translateZ(calc(var(--i) * 56px));
+        transition: 0.6s;
+        display: grid;
+        place-items: center;
+        font:
+          700 16px "JetBrains Mono",
+          monospace;
+        color: rgba(53, 224, 255, 0.7);
+      }
+      .plate.on {
+        background: rgba(255, 176, 32, 0.22);
+        border-color: var(--am);
+        box-shadow: 0 0 46px rgba(255, 176, 32, 0.5);
+        color: #fff;
+      }
+      .plate.on.bad {
+        background: rgba(255, 77, 94, 0.25);
+        border-color: var(--rd);
+        box-shadow: 0 0 46px rgba(255, 77, 94, 0.55);
+      }
+      .craft {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 34px;
+        height: 42px;
+        margin: -21px 0 0 -17px;
+        background: var(--cy);
+        clip-path: polygon(50% 0, 100% 100%, 50% 78%, 0 100%);
+        transform: translateZ(var(--cz, 20px)) rotateZ(35deg);
+        transition: transform 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+        filter: drop-shadow(0 0 10px var(--cy));
+      }
+      .craft.bad {
+        background: var(--rd);
+        filter: drop-shadow(0 0 10px var(--rd));
+      }
+      .alt {
+        text-align: center;
+        font:
+          700 13px "JetBrains Mono",
+          monospace;
+        color: var(--mu);
+      }
+      .alt b {
+        color: var(--am);
+        font-size: 30px;
+        display: block;
+      }
+      .big {
+        font:
+          700 44px "JetBrains Mono",
+          monospace;
+      }
+      .big.rd {
+        color: var(--rd);
+      }
+      .big.gr {
+        color: var(--gr);
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+      }
+      svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .rec {
+        grid-column: 1/-1;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font:
+          500 12px "JetBrains Mono",
+          monospace;
+      }
+      td {
+        padding: 7px 8px;
+        border-bottom: 1px solid var(--ln);
+        color: var(--mu);
+        vertical-align: top;
+      }
+      td:first-child {
+        white-space: nowrap;
+      }
+      .a-AI {
+        color: var(--cy);
+      }
+      .a-Human {
+        color: var(--am);
+      }
+      .a-System {
+        color: var(--rd);
+      }
+      .bot {
+        position: relative;
+        padding: 0 24px 24px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .plan.risk {
+          animation: none;
+        }
+        .tower,
+        .plate,
+        .craft {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="logo">
+        FLAG<i>PILOT</i>
+        <span class="mono" style="color: var(--mu); font-size: 12px"
+          >/ release mission control</span
+        >
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap">
+        <span class="tag" id="tMode">...</span
+        ><span class="tag" id="tAi">...</span
+        ><span class="tag" id="tFlag">FLAG OFF</span>
+      </div>
+    </header>
+    <main>
+      <section class="pn" aria-label="Flight plan">
+        <h2>01 Flight plan</h2>
+        <textarea id="prompt" aria-label="Command">
+Launch new checkout for 20% of users and monitor payment failures</textarea
+        >
+        <div class="chips">
+          <button class="chip">Launch to 20%</button
+          ><button class="chip">Expand to 50%</button
+          ><button class="chip">Roll back now</button>
+        </div>
+        <button class="btn" id="planBtn">Create flight plan</button>
+        <div class="plan" id="plan"></div>
+        <div
+          id="err"
+          role="alert"
+          class="mono"
+          style="color: var(--rd); font-size: 12px; margin-top: 8px"
+        ></div>
+      </section>
+
+      <section class="pn" aria-label="Rollout tower">
+        <h2>02 Altitude tower (rollout)</h2>
+        <div class="scene" id="scene"><div class="tower" id="tower"></div></div>
+        <div class="alt"><b id="pct">0%</b>of users on the new checkout</div>
+      </section>
+
+      <section class="pn" aria-label="Risk radar">
+        <h2>03 Risk radar</h2>
+        <div class="row">
+          <span class="big gr" id="rate">0.0%</span
+          ><span class="mono" style="color: var(--mu); font-size: 12px" id="sub"
+            >limit 5%</span
+          >
+        </div>
+        <svg
+          viewBox="0 0 300 120"
+          role="img"
+          aria-label="Payment failure rate over time"
+        >
+          <line
+            x1="0"
+            y1="70"
+            x2="300"
+            y2="70"
+            stroke="#ff4d5e"
+            stroke-dasharray="5 5"
+            opacity=".6"
+          />
+          <polyline
+            id="line"
+            fill="none"
+            stroke="#35e0ff"
+            stroke-width="2.5"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <div class="two">
+          <button class="btn ghost" id="tr" style="margin: 0">
+            Start traffic</button
+          ><button class="btn ghost" id="bug" style="margin: 0">
+            Inject bug: OFF
+          </button>
+        </div>
+        <p
+          class="mono"
+          style="
+            color: var(--mu);
+            font-size: 11px;
+            line-height: 1.5;
+            margin: 10px 0 0;
+          "
+        >
+          Traffic is simulated from this browser. The server watches the last
+          30s and raises MAYDAY when failures cross the limit.
+        </p>
+      </section>
+    </main>
+    <section
+      class="bot pn"
+      style="margin: 0 24px 24px"
+      aria-label="Flight recorder"
+    >
+      <h2>04 Flight recorder (audit log)</h2>
+      <table>
+        <tbody id="audit"></tbody>
+      </table>
+    </section>
+    <script>
+      const $ = (s) => document.querySelector(s);
+      const api = (p, b) =>
+        fetch(
+          "/api/" + p,
+          b === undefined
+            ? undefined
+            : {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(b),
+              },
+        ).then(async (r) => {
+          const j = await r.json();
+          if (!r.ok) throw new Error(j.error || r.status);
+          return j;
+        });
+      let st = null,
+        hist = [],
+        bugOn = false,
+        tmr = null,
+        hR = 0;
+      const tower = $("#tower");
+      for (let i = 0; i < 4; i++) {
+        const p = document.createElement("div");
+        p.className = "plate";
+        p.style.setProperty("--i", i);
+        p.textContent = ["5%", "20%", "50%", "100%"][i];
+        tower.appendChild(p);
+      }
+      const craft = document.createElement("div");
+      craft.className = "craft";
+      tower.appendChild(craft);
+      $("#scene").addEventListener("pointermove", (e) => {
+        const r = e.currentTarget.getBoundingClientRect();
+        tower.style.setProperty(
+          "--rz",
+          -35 + ((e.clientX - r.left) / r.width - 0.5) * 70 + "deg",
+        );
+      });
+
+      function el(t, c, x) {
+        const e = document.createElement(t);
+        if (c) e.className = c;
+        if (x !== undefined) e.textContent = x;
+        return e;
+      }
+      function render() {
+        const s = st,
+          m = s.metrics,
+          pct = s.live.percent,
+          n = pct === 0 ? 0 : pct <= 5 ? 1 : pct <= 20 ? 2 : pct <= 50 ? 3 : 4,
+          bad = m.rate > m.threshold && s.live.enabled;
+        $("#tMode").textContent = s.dry
+          ? "SIMULATED FLAGSMITH"
+          : "LIVE FLAGSMITH";
+        $("#tMode").className = "tag " + (s.dry ? "am" : "gr");
+        $("#tAi").textContent = s.ai ? "AI: GROQ" : "AI: RULES";
+        $("#tAi").className = "tag " + (s.ai ? "gr" : "am");
+        $("#tFlag").textContent = "FLAG " + (s.live.enabled ? "ON" : "OFF");
+        $("#tFlag").className = "tag " + (s.live.enabled ? "gr" : "");
+        [...tower.querySelectorAll(".plate")].forEach(
+          (p, i) =>
+            (p.className =
+              "plate" + (i < n ? " on" : "") + (i < n && bad ? " bad" : "")),
+        );
+        craft.className = "craft" + (bad ? " bad" : "");
+        craft.style.setProperty("--cz", 20 + n * 56 + "px");
+        $("#pct").textContent = pct + "%";
+        hist.push(m.rate);
+        if (hist.length > 40) hist.shift();
+        $("#line").setAttribute(
+          "points",
+          hist
+            .map(
+              (v, i) =>
+                (i * 300) / 39 + "," + (115 - (Math.min(v, 12) / 12) * 110),
+            )
+            .join(" "),
+        );
+        const r = $("#rate");
+        r.textContent = m.rate.toFixed(1) + "%";
+        r.className = "big " + (m.rate > m.threshold ? "rd" : "gr");
+        $("#sub").textContent =
+          `limit ${m.threshold}% | ${m.failed}/${m.started} (30s)`;
+        const pl = $("#plan");
+        pl.replaceChildren();
+        const p = s.pending;
+        pl.className =
+          "plan" + (p && p.source === "risk_monitor" ? " risk" : "");
+        if (p) {
+          const risk = p.action === "rollback";
+          pl.append(
+            el(
+              "h3",
+              "",
+              risk && p.source === "risk_monitor"
+                ? "MAYDAY: abort recommended"
+                : "Plan ready for clearance",
+            ),
+            el("div", "kv", `${p.action} | ${p.flag} | ${p.percent}%`),
+            el("p", "", "Why: " + p.reason),
+            el("p", "mono", "by " + p.source + ", waiting for a human"),
+          );
+          const h = el("button", "hold" + (risk ? " rd" : ""));
+          h.id = "hold";
+          const f = el("span", "fill");
+          f.id = "fill";
+          h.append(
+            f,
+            el(
+              "b",
+              "",
+              risk ? "HOLD TO ABORT RELEASE" : "HOLD TO CLEAR FOR TAKEOFF",
+            ),
+          );
+          wireHold(h);
+          const a = el("button", "btn ghost", "Reject");
+          a.onclick = () => act("reject");
+          pl.append(h, a);
+        } else if (s.last) {
+          const l = s.last,
+            ok = l.result && l.result.verified;
+          pl.append(
+            el(
+              "h3",
+              "",
+              l.status === "executed"
+                ? ok
+                  ? "Executed and verified"
+                  : "Executed"
+                : l.status === "rejected"
+                  ? "Rejected, nothing changed"
+                  : "Failed",
+            ),
+            el("div", "kv", `${l.action} | ${l.flag} | ${l.percent}%`),
+            el(
+              "p",
+              "",
+              l.status === "failed"
+                ? (l.result && l.result.error) || ""
+                : ok
+                  ? "Flag was read back after the change and matches the plan."
+                  : l.reason,
+            ),
+          );
+        } else
+          pl.append(
+            el(
+              "p",
+              "",
+              "No active flight plan. Write a command and create one.",
+            ),
+          );
+        const tb = $("#audit");
+        tb.replaceChildren();
+        s.audit.forEach((a) => {
+          const tr = el("tr");
+          tr.append(
+            el("td", "", new Date(a.created_at).toLocaleTimeString()),
+            el("td", "a-" + a.actor, a.actor),
+            el("td", "", a.event),
+            el("td", "", a.detail),
+          );
+          tb.append(tr);
+        });
+        if (!s.audit.length) {
+          const tr = el("tr");
+          tr.append(el("td", "", "Nothing recorded yet."));
+          tb.append(tr);
+        }
+      }
+      async function poll() {
+        try {
+          st = await api("state");
+          render();
+        } catch (e) {
+          $("#err").textContent = e.message;
+        }
+      }
+      async function act(kind) {
+        if (!st || !st.pending) return;
+        try {
+          $("#err").textContent = "";
+          await api(kind + "/" + st.pending.id, {});
+        } catch (e) {
+          $("#err").textContent = e.message;
+        }
+        poll();
+      }
+      function wireHold(h) {
+        const go = () => {
+          if (hR) return;
+          const t0 = performance.now(),
+            f = $("#fill");
+          const step = (n) => {
+            const p = Math.min((n - t0) / 1200, 1);
+            f.style.width = p * 100 + "%";
+            if (p >= 1) {
+              hR = 0;
+              act("approve");
+              return;
+            }
+            hR = requestAnimationFrame(step);
+          };
+          hR = requestAnimationFrame(step);
+        };
+        const stop = () => {
+          cancelAnimationFrame(hR);
+          hR = 0;
+          const f = $("#fill");
+          if (f) f.style.width = "0";
+        };
+        h.addEventListener("pointerdown", go);
+        ["pointerup", "pointerleave", "pointercancel"].forEach((e) =>
+          h.addEventListener(e, stop),
+        );
+        h.addEventListener("keydown", (e) => {
+          if ((e.key === " " || e.key === "Enter") && !e.repeat) {
+            e.preventDefault();
+            go();
+          }
+        });
+        h.addEventListener("keyup", stop);
+      }
+      $("#planBtn").onclick = async () => {
+        try {
+          $("#err").textContent = "";
+          await api("plan", { prompt: $("#prompt").value });
+        } catch (e) {
+          $("#err").textContent = e.message;
+        }
+        poll();
+      };
+      document.querySelectorAll(".chip").forEach(
+        (c) =>
+          (c.onclick = () => {
+            $("#prompt").value = {
+              "Launch to 20%": "Launch new checkout for 20% of users",
+              "Expand to 50%": "Increase new checkout rollout to 50%",
+              "Roll back now": "Roll back new checkout now",
+            }[c.textContent];
+          }),
+      );
+      $("#bug").onclick = () => {
+        bugOn = !bugOn;
+        $("#bug").textContent = "Inject bug: " + (bugOn ? "ON" : "OFF");
+      };
+      $("#tr").onclick = () => {
+        if (tmr) {
+          clearInterval(tmr);
+          tmr = null;
+          $("#tr").textContent = "Start traffic";
+          return;
+        }
+        $("#tr").textContent = "Stop traffic";
+        tmr = setInterval(() => {
+          api("events", { variant: "new", type: "checkout_started" }).catch(
+            () => {},
+          );
+          if (Math.random() < (bugOn ? 0.4 : 0.02))
+            api("events", { variant: "new", type: "payment_failed" }).catch(
+              () => {},
+            );
+        }, 300);
+      };
+      poll();
+      setInterval(poll, 1500);
+    </script>
+  </body>
+</html>
